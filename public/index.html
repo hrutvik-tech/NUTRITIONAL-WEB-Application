@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NutriSense AI — IBM Nutrition Agent</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0f0a;--surface:#111811;--surface2:#182018;--surface3:#1e281e;
+  --border:#2a3a2a;--border2:#3a4e3a;
+  --text:#e8f5e8;--muted:#8aab8a;--muted2:#5a7a5a;
+  --green:#4ade80;--green2:#22c55e;--green-dim:#0f2a0f;
+  --blue:#60a5fa;--blue-dim:#0f1f3a;
+  --purple:#c084fc;--purple-dim:#1a0f2e;
+  --orange:#fb923c;--orange-dim:#2a1000;
+  --yellow:#facc15;--yellow-dim:#2a2000;
+  --red:#f87171;--red-dim:#2a0808;
+  --teal:#2dd4bf;--teal-dim:#0a2020;
+  --radius:8px;--radius-lg:14px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;height:58px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.4px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--green2),var(--teal));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-sub{font-size:11px;color:var(--muted);font-weight:400;letter-spacing:.02em}
+.top-badges{display:flex;gap:8px;margin-left:8px}
+.tbadge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;letter-spacing:.05em}
+.tbadge-green{background:var(--green-dim);color:var(--green);border:1px solid #1a4a1a}
+.tbadge-purple{background:var(--purple-dim);color:var(--purple);border:1px solid #3a1a5a}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.live-pill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(74,222,128,.4)}60%{opacity:.7;box-shadow:0 0 0 6px rgba(74,222,128,0)}}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer}
+.user-avatar{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--green2),var(--teal));display:flex;align-items:center;justify-content:center;font-size:11px}
+
+/* LAYOUT */
+.layout{display:flex;padding-top:58px;min-height:100vh}
+.sidebar{width:230px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);position:fixed;top:58px;bottom:0;overflow-y:auto;padding:12px 0}
+.nav-section{padding:0 12px;margin-bottom:4px;margin-top:14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted2)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;font-size:13px;color:var(--muted);border-left:3px solid transparent;transition:all .15s;text-decoration:none;margin:1px 0}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--green-dim);color:var(--green);border-left-color:var(--green);font-weight:600}
+.nav-icon{font-size:16px;width:22px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--green);color:#0a0f0a;font-size:10px;font-weight:800;padding:1px 7px;border-radius:10px}
+.main{margin-left:230px;flex:1;padding:28px;max-width:1200px}
+.page{display:none;animation:fadeUp .25s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* PAGE HEADER */
+.ph{margin-bottom:26px}
+.ph-title{font-size:23px;font-weight:800;letter-spacing:-.4px;margin-bottom:3px}
+.ph-sub{color:var(--muted);font-size:13px}
+.ph-tags{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.04em}
+.b-green{background:var(--green-dim);color:var(--green);border:1px solid #1a4a1a}
+.b-blue{background:var(--blue-dim);color:var(--blue);border:1px solid #1a2a4a}
+.b-purple{background:var(--purple-dim);color:var(--purple);border:1px solid #2e1a4a}
+.b-orange{background:var(--orange-dim);color:var(--orange);border:1px solid #3a1a00}
+.b-yellow{background:var(--yellow-dim);color:var(--yellow);border:1px solid #3a2e00}
+.b-red{background:var(--red-dim);color:var(--red);border:1px solid #3a1010}
+.b-teal{background:var(--teal-dim);color:var(--teal);border:1px solid #0a2e2e}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+.card-sm{padding:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--radius);border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-primary{background:var(--green2);color:#0a0f0a}
+.btn-primary:hover{background:var(--green)}
+.btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-outline:hover{background:var(--surface2);color:var(--text)}
+.btn-teal{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal)}
+.btn-teal:hover{background:var(--teal);color:#0a0f0a}
+.btn-purple{background:var(--purple-dim);color:var(--purple);border:1px solid var(--purple)}
+.btn-purple:hover{background:var(--purple);color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px;border-radius:6px}
+.btn-xs{padding:3px 8px;font-size:11px;border-radius:5px}
+
+/* INPUTS */
+.inp{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;color:var(--text);font-size:13px;width:100%;font-family:inherit;transition:border .15s}
+.inp:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,.1)}
+.inp::placeholder{color:var(--muted2)}
+select.inp option{background:var(--surface2);color:var(--text)}
+
+/* RANGE */
+input[type=range]{accent-color:var(--green);cursor:pointer}
+
+/* PROFILE FORM */
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.toggle-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.toggle-item{padding:6px 12px;border-radius:20px;border:1px solid var(--border);font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;background:var(--surface2)}
+.toggle-item:hover,.toggle-item.on{background:var(--green-dim);color:var(--green);border-color:var(--green)}
+.toggle-item.allergy.on{background:var(--red-dim);color:var(--red);border-color:var(--red)}
+.toggle-item.disease.on{background:var(--orange-dim);color:var(--orange);border-color:var(--orange)}
+
+/* MEAL PLAN CARDS */
+.meal-day{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:14px}
+.meal-day-header{background:var(--surface2);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.meal-day-title{font-weight:700;font-size:14px}
+.meal-day-kcal{font-size:12px;color:var(--muted)}
+.meal-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.meal-slot{padding:14px 16px;border-right:1px solid var(--border)}
+.meal-slot:last-child{border-right:none}
+.meal-slot-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2);margin-bottom:6px}
+.meal-slot-name{font-size:13px;font-weight:600;margin-bottom:4px;line-height:1.3}
+.meal-slot-cal{font-size:12px;color:var(--green);font-weight:700}
+.meal-slot-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.meal-tag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--green-dim);color:var(--green)}
+
+/* MACROS ROW */
+.macros-row{display:flex;gap:16px;padding:12px 18px;background:var(--surface3);border-top:1px solid var(--border)}
+.macro-item{display:flex;align-items:center;gap:8px}
+.macro-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.macro-label{font-size:12px;color:var(--muted)}
+.macro-val{font-size:12px;font-weight:700}
+.macro-bar-wrap{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;min-width:60px}
+.macro-bar{height:100%;border-radius:3px}
+
+/* FOOD LOG */
+.log-input-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:20px}
+.log-tabs{display:flex;gap:8px;margin-bottom:14px}
+.log-tab{padding:7px 16px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;border:1px solid var(--border);color:var(--muted);background:var(--surface2);transition:all .15s}
+.log-tab.active{background:var(--green-dim);color:var(--green);border-color:var(--green)}
+.log-entry{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;margin-bottom:10px;transition:border .15s}
+.log-entry:hover{border-color:var(--border2)}
+.log-entry-icon{width:48px;height:48px;background:var(--surface2);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:24px}
+.log-entry-name{font-weight:600;font-size:14px;margin-bottom:2px}
+.log-entry-time{font-size:11px;color:var(--muted)}
+.log-entry-macros{display:flex;gap:10px;margin-top:4px}
+.lmac{font-size:11px;color:var(--muted)}
+.lmac span{color:var(--text);font-weight:600}
+.log-entry-cal{font-size:20px;font-weight:800;color:var(--green);text-align:right}
+.log-entry-cal small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.ai-analysis{background:var(--green-dim);border:1px solid var(--green);border-radius:var(--radius);padding:12px 16px;font-size:13px;margin-top:12px}
+.ai-analysis-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--green);margin-bottom:6px}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 58px - 56px - 200px);min-height:420px}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px 0;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:12px;animation:fadeUp .2s ease}
+.msg-av{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.msg-av.user{background:var(--blue-dim);border:1px solid var(--blue)}
+.msg-av.agent{background:linear-gradient(135deg,var(--green2),var(--teal));color:#0a0f0a}
+.msg-av.nutrition{background:linear-gradient(135deg,var(--green2),var(--green));color:#0a0f0a}
+.msg-av.diet{background:linear-gradient(135deg,var(--teal),var(--blue));color:#0a0f0a}
+.msg-av.health{background:linear-gradient(135deg,var(--orange),var(--yellow));color:#0a0f0a}
+.msg-av.log{background:linear-gradient(135deg,var(--purple),var(--blue));color:#fff}
+.msg-name{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px;letter-spacing:.05em;text-transform:uppercase}
+.msg-bubble{background:var(--surface);border:1px solid var(--border);border-radius:0 var(--radius-lg) var(--radius-lg) var(--radius-lg);padding:13px 16px;font-size:13.5px;line-height:1.65}
+.msg-bubble.user{background:var(--blue-dim);border-color:var(--blue)}
+.msg.user{flex-direction:row-reverse}
+.msg.user .msg-content{align-items:flex-end;display:flex;flex-direction:column}
+.msg.user .msg-bubble{border-radius:var(--radius-lg) 0 var(--radius-lg) var(--radius-lg)}
+.tool-call{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:9px 13px;margin:7px 0;font-family:"SFMono-Regular",Consolas,monospace;font-size:12px}
+.tc-head{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.tc-name{color:var(--green);font-weight:700}
+.tc-args{color:var(--muted);font-size:11px}
+.tc-result{color:var(--teal);font-size:11px;margin-top:4px}
+.typing-dots{display:flex;gap:5px;align-items:center;padding:13px 16px;background:var(--surface);border:1px solid var(--border);border-radius:0 var(--radius-lg) var(--radius-lg) var(--radius-lg);width:fit-content}
+.td{width:7px;height:7px;border-radius:50%;background:var(--green);animation:bounce 1.2s infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.chat-inp-area{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px}
+.chat-inp-row{display:flex;gap:8px;align-items:flex-end}
+.chat-ta{flex:1;background:transparent;border:none;color:var(--text);font-size:14px;font-family:inherit;resize:none;min-height:38px;max-height:100px;outline:none;line-height:1.6}
+.chat-ta::placeholder{color:var(--muted2)}
+.chat-send{width:40px;height:40px;border-radius:var(--radius);background:var(--green2);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;color:#0a0f0a;transition:all .15s;flex-shrink:0}
+.chat-send:hover{background:var(--green);transform:scale(1.05)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border);font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;background:var(--surface2)}
+.chip:hover{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+
+/* DASHBOARD */
+.metric-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.mc-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px}
+.mc-val{font-size:26px;font-weight:800;line-height:1}
+.mc-sub{font-size:11px;margin-top:3px}
+.mc-icon{font-size:26px;float:right;opacity:.35}
+
+/* NUTRIENT BARS */
+.nutrient-bar{margin-bottom:14px}
+.nb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:13px}
+.nb-name{font-weight:600}
+.nb-vals{font-size:12px;color:var(--muted)}
+.nb-track{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden;position:relative}
+.nb-fill{height:100%;border-radius:6px;transition:width 1.2s ease;position:relative}
+.nb-goal-line{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.3)}
+.nb-status{font-size:11px;font-weight:700;margin-top:3px}
+
+/* SVG RING */
+.ring-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ring-label{font-size:12px;color:var(--muted);text-align:center}
+.ring-val{font-size:11px;font-weight:700;text-align:center}
+
+/* WEEKLY CHART */
+.weekly-chart{position:relative}
+.wc-bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:0 4px}
+.wc-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.wc-bar{width:100%;border-radius:4px 4px 0 0;transition:height .8s ease;cursor:pointer;position:relative}
+.wc-bar:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--surface3);color:var(--text);font-size:11px;padding:4px 8px;border-radius:5px;white-space:nowrap;border:1px solid var(--border);z-index:10}
+.wc-day{font-size:10px;color:var(--muted);font-weight:600}
+
+/* HEALTH CARDS */
+.health-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;margin-bottom:14px;transition:border .15s}
+.health-card:hover{border-color:var(--green)}
+.hc-top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.hc-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.hc-title{font-size:15px;font-weight:700;margin-bottom:2px}
+.hc-sub{font-size:12px;color:var(--muted)}
+.hc-foods{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.food-pill{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px}
+.food-pill-icon{font-size:16px}
+.hc-tip{background:var(--green-dim);border-left:3px solid var(--green);border-radius:0 6px 6px 0;padding:10px 14px;font-size:12px;line-height:1.6}
+
+/* SPINNER / SHIMMER */
+.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shimmer{background:linear-gradient(90deg,var(--surface2) 25%,var(--surface3) 50%,var(--surface2) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius)}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;max-width:500px;width:90%;position:relative;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:18px}
+.modal-x{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:22px}
+.modal-x:hover{color:var(--text)}
+
+/* PROGRESS CIRCLE */
+.prog-circle{position:relative;width:80px;height:80px}
+.prog-circle svg{transform:rotate(-90deg)}
+.prog-circle-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+/* AGENT SELECTOR */
+.agent-selector{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.agent-btn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;cursor:pointer;transition:all .15s;text-align:center}
+.agent-btn:hover{border-color:var(--muted)}
+.agent-btn.active{border-color:var(--green);background:var(--green-dim)}
+.agent-btn-icon{font-size:24px;margin-bottom:6px}
+.agent-btn-name{font-size:11px;font-weight:700;color:var(--muted)}
+.agent-btn.active .agent-btn-name{color:var(--green)}
+.agent-btn-desc{font-size:10px;color:var(--muted2);margin-top:2px}
+
+/* GOAL PROGRESS */
+.goal-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.gi-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.gi-name{font-weight:600;font-size:13px}
+.gi-pct{font-size:14px;font-weight:800;color:var(--green)}
+.gi-track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.gi-fill{height:100%;border-radius:4px;transition:width 1.2s ease}
+
+/* MISC */
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.empty{text-align:center;padding:48px 24px;color:var(--muted)}
+.empty-icon{font-size:52px;margin-bottom:12px;opacity:.35}
+.tip-box{background:var(--teal-dim);border:1px solid var(--teal);border-radius:var(--radius);padding:12px 16px;font-size:13px;margin-top:12px}
+.tip-title{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
+.warning-box{background:var(--orange-dim);border:1px solid var(--orange);border-radius:var(--radius);padding:12px 16px;font-size:13px}
+.warning-title{font-size:11px;font-weight:700;color:var(--orange);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
+
+/* TABLE */
+.nt{width:100%;border-collapse:collapse;font-size:13px}
+.nt th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--border)}
+.nt td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.nt tr:last-child td{border-bottom:none}
+.nt tr:hover td{background:var(--surface2)}
+
+/* RESPONSIVE */
+@media(max-width:960px){.sidebar{display:none}.main{margin-left:0}.metric-cards{grid-template-columns:repeat(3,1fr)}.agent-selector{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.g2,.g3,.g4,.metric-cards{grid-template-columns:1fr}.meal-slots{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🥗</div>
+    NutriSense AI
+    <span class="logo-sub">Nutrition Agent</span>
+  </div>
+  <div class="top-badges">
+    <span class="tbadge tbadge-green">IBM Langflow</span>
+    <span class="tbadge tbadge-purple">Granite 3.3</span>
+  </div>
+  <div class="topbar-right">
+    <div class="live-pill"><div class="live-dot"></div> Live · watsonx.ai</div>
+    <div class="user-pill" onclick="showPage('profile')">
+      <div class="user-avatar">S</div>
+      <span>Sarah, 28</span>
+    </div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+<nav class="sidebar">
+  <div class="nav-section">Core</div>
+  <a class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span> Dashboard</a>
+  <a class="nav-item" onclick="showPage('diet')"><span class="nav-icon">🥗</span> Diet Plans</a>
+  <a class="nav-item" onclick="showPage('log')"><span class="nav-icon">📝</span> Food Log <span class="nav-badge" id="log-count">3</span></a>
+  <a class="nav-item" onclick="showPage('agent')"><span class="nav-icon">🤖</span> AI Agents</a>
+  <a class="nav-item" onclick="showPage('health')"><span class="nav-icon">❤️</span> Health Plans</a>
+  <div class="nav-section">Settings</div>
+  <a class="nav-item" onclick="showPage('profile')"><span class="nav-icon">👤</span> My Profile</a>
+</nav>
+
+<main class="main">
+
+<!-- ══════════════════════════════════════
+     PAGE: DASHBOARD
+══════════════════════════════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="ph">
+    <div class="ph-title">📊 Nutrition Dashboard</div>
+    <div class="ph-sub">Today's insights · Daily/weekly tracking · Goals progress · powered by IBM Granite TTM</div>
+    <div class="ph-tags">
+      <span class="badge b-green">Today: Dec 3</span>
+      <span class="badge b-teal">Goal: Weight Management</span>
+      <span class="badge b-orange">Diabetic-Friendly Plan</span>
+    </div>
+  </div>
+
+  <!-- Metric cards -->
+  <div class="metric-cards">
+    <div class="mc">
+      <span class="mc-icon">🔥</span>
+      <div class="mc-label">Calories Today</div>
+      <div class="mc-val" style="color:var(--green)">1,420</div>
+      <div class="mc-sub" style="color:var(--muted)">/ 1,800 goal <span style="color:var(--green)">79%</span></div>
+    </div>
+    <div class="mc">
+      <span class="mc-icon">💪</span>
+      <div class="mc-label">Protein</div>
+      <div class="mc-val" style="color:var(--blue)">72g</div>
+      <div class="mc-sub" style="color:var(--muted)">/ 100g goal <span style="color:var(--blue)">72%</span></div>
+    </div>
+    <div class="mc">
+      <span class="mc-icon">🌾</span>
+      <div class="mc-label">Carbs</div>
+      <div class="mc-val" style="color:var(--yellow)">148g</div>
+      <div class="mc-sub" style="color:var(--muted)">/ 180g goal <span style="color:var(--yellow)">82%</span></div>
+    </div>
+    <div class="mc">
+      <span class="mc-icon">🥑</span>
+      <div class="mc-label">Fats</div>
+      <div class="mc-val" style="color:var(--orange)">44g</div>
+      <div class="mc-sub" style="color:var(--muted)">/ 60g goal <span style="color:var(--orange)">73%</span></div>
+    </div>
+    <div class="mc">
+      <span class="mc-icon">💧</span>
+      <div class="mc-label">Hydration</div>
+      <div class="mc-val" style="color:var(--teal)">1.8L</div>
+      <div class="mc-sub" style="color:var(--muted)">/ 2.5L goal <span style="color:var(--teal)">72%</span></div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="g2" style="margin-bottom:22px">
+    <!-- Weekly calorie chart -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-size:14px;font-weight:700">📅 Weekly Calorie Intake</div>
+        <span class="badge b-green">Goal: 1800 kcal</span>
+      </div>
+      <div class="wc-bars" id="weekly-bars">
+        <!-- Rendered by JS -->
+      </div>
+      <div style="display:flex;gap:6px;padding:0 4px;margin-top:4px" id="weekly-days"></div>
+      <div style="margin-top:12px;font-size:12px;color:var(--muted)">🟢 On target  🟡 Slightly over  🔴 Over  ⚪ Below target</div>
+    </div>
+
+    <!-- Macro rings -->
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">🎯 Today's Macro Breakdown</div>
+      <div style="display:flex;justify-content:space-around;align-items:center;margin-bottom:16px" id="macro-rings"></div>
+      <div style="font-size:13px;color:var(--muted);border-top:1px solid var(--border);padding-top:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>🔥 Total Calories</span><span style="color:var(--text);font-weight:700">1,420 / 1,800 kcal</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>🌿 Fiber</span><span style="color:var(--green);font-weight:700">22g / 30g</span></div>
+        <div style="display:flex;justify-content:space-between"><span>🍬 Sugar</span><span style="color:var(--yellow);font-weight:700">28g / 50g</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nutrient tracking -->
+  <div class="g2" style="margin-bottom:22px">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">💊 Micronutrient Status</div>
+      <div id="nutrient-bars"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">🎯 Weekly Health Goals</div>
+      <div id="goal-items"></div>
+    </div>
+  </div>
+
+  <!-- AI Insight -->
+  <div style="background:linear-gradient(135deg,var(--green-dim),var(--teal-dim));border:1px solid var(--green);border-radius:var(--radius-lg);padding:20px">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--green);margin-bottom:8px">⚡ IBM Granite AI — Today's Nutrition Insight</div>
+    <div id="dash-insight" style="font-size:14px;line-height:1.65;transition:opacity .3s">
+      You're doing well today! <strong style="color:var(--yellow)">Protein is 28g below target</strong> — add a protein-rich snack like Greek yogurt or a boiled egg. 
+      Your <strong style="color:var(--teal)">fiber intake is on track</strong> for your diabetes-management goal. 
+      <strong style="color:var(--orange)">Vitamin D deficiency detected</strong> — 10-min morning sunlight or fortified milk recommended. 
+      Stay hydrated: drink <strong style="color:var(--blue)">700ml more water</strong> before 9PM.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: DIET PLANS
+══════════════════════════════════════ -->
+<div class="page" id="page-diet">
+  <div class="ph">
+    <div class="ph-title">🥗 Personalized Diet Plans</div>
+    <div class="ph-sub">AI-generated meal plans tailored to your profile · IBM Granite 3.3 + watsonx.ai</div>
+  </div>
+
+  <div class="g2" style="margin-bottom:20px">
+    <div class="card card-sm">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">Your Profile Summary</div>
+      <div style="font-size:12px;color:var(--muted);line-height:2">
+        👤 <strong style="color:var(--text)">Sarah, 28F, 62kg, 165cm</strong><br>
+        🎯 <strong style="color:var(--text)">Goal:</strong> Weight management + Blood sugar control<br>
+        🌾 <strong style="color:var(--text)">Diet:</strong> Vegetarian, No gluten<br>
+        ⚠️ <strong style="color:var(--red)">Allergies:</strong> Peanuts, Lactose-intolerant<br>
+        🏥 <strong style="color:var(--orange)">Conditions:</strong> Type 2 Diabetes (early stage)
+      </div>
+    </div>
+    <div class="card card-sm">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">Generate New Plan</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <select class="inp" id="plan-type" style="font-size:12px">
+          <option>7-day Diabetic-Friendly</option>
+          <option>7-day Weight Loss</option>
+          <option>7-day Heart-Healthy</option>
+          <option>7-day High Protein</option>
+          <option>3-day Detox</option>
+        </select>
+        <select class="inp" id="plan-calories" style="font-size:12px">
+          <option>1800 kcal/day</option>
+          <option>1500 kcal/day</option>
+          <option>2000 kcal/day</option>
+          <option>2200 kcal/day</option>
+        </select>
+        <button class="btn btn-primary" onclick="generatePlan()">🧠 Generate with Granite 3.3</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="meal-plan-area">
+    <!-- Rendered by JS -->
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: FOOD LOG
+══════════════════════════════════════ -->
+<div class="page" id="page-log">
+  <div class="ph">
+    <div class="ph-title">📝 Food Log & Analysis</div>
+    <div class="ph-sub">Log meals via text, voice, or photo — instant IBM Granite nutritional analysis</div>
+  </div>
+
+  <div class="log-input-area">
+    <div class="log-tabs">
+      <div class="log-tab active" onclick="setLogMode('text',this)">📝 Text</div>
+      <div class="log-tab" onclick="setLogMode('voice',this)">🎙 Voice</div>
+      <div class="log-tab" onclick="setLogMode('photo',this)">📷 Photo</div>
+    </div>
+
+    <div id="log-text-mode">
+      <div style="display:flex;gap:8px">
+        <input class="inp" id="log-input" placeholder="e.g. 'oatmeal with banana and almond milk, 1 cup'" style="flex:1" onkeydown="if(event.key==='Enter')logMeal()"/>
+        <button class="btn btn-primary" onclick="logMeal()">➕ Log</button>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:7px;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--muted)">Quick log:</span>
+        <span class="chip" onclick="quickLog('Oatmeal with banana, 1 bowl')">🥣 Oatmeal</span>
+        <span class="chip" onclick="quickLog('Grilled chicken breast, 150g')">🍗 Grilled Chicken</span>
+        <span class="chip" onclick="quickLog('Mixed salad with olive oil dressing')">🥗 Mixed Salad</span>
+        <span class="chip" onclick="quickLog('Brown rice with dal, 1 cup each')">🍚 Rice & Dal</span>
+        <span class="chip" onclick="quickLog('Apple and almonds, 1 medium apple + 20g almonds')">🍎 Apple & Almonds</span>
+      </div>
+    </div>
+
+    <div id="log-voice-mode" style="display:none;text-align:center;padding:20px 0">
+      <div id="log-voice-btn" style="width:72px;height:72px;border-radius:50%;background:var(--purple-dim);border:2px solid var(--purple);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 14px;transition:all .2s" onclick="startLogVoice()">🎙</div>
+      <div id="log-voice-status" style="font-size:13px;color:var(--muted)">Click to describe your meal</div>
+      <div id="log-voice-result" style="margin-top:8px;font-size:13px;min-height:20px;color:var(--text)"></div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted2)">Powered by <span class="badge b-purple">IBM Granite Speech 3.3</span></div>
+    </div>
+
+    <div id="log-photo-mode" style="display:none">
+      <div onclick="triggerFoodPhoto()" style="border:2px dashed var(--border);border-radius:var(--radius-lg);padding:36px;text-align:center;cursor:pointer;transition:border .2s" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border)'">
+        <div style="font-size:48px;margin-bottom:10px">📷</div>
+        <div style="font-weight:600;margin-bottom:4px">Take a photo of your meal</div>
+        <div style="font-size:12px;color:var(--muted)">IBM Granite Vision identifies food &amp; estimates portions automatically</div>
+      </div>
+      <input type="file" id="food-photo-input" accept="image/*" style="display:none" onchange="handleFoodPhoto(event)"/>
+      <div id="food-photo-result" style="display:none;margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- Today's log entries -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div style="font-size:15px;font-weight:700">Today's Log</div>
+    <span class="badge b-green" id="log-total-cal">Total: 1,420 kcal</span>
+  </div>
+  <div id="log-entries"></div>
+
+  <!-- AI analysis panel -->
+  <div class="ai-analysis" id="log-ai-analysis" style="display:none">
+    <div class="ai-analysis-title">🧠 IBM Granite Nutritional Analysis</div>
+    <div id="log-ai-text"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: AI AGENTS
+══════════════════════════════════════ -->
+<div class="page" id="page-agent">
+  <div class="ph">
+    <div class="ph-title">🤖 Multi-Agent Nutrition System</div>
+    <div class="ph-sub">4 specialized IBM Orchestrate agents · ReAct reasoning · IBM Granite 3.3 · Langflow pipelines</div>
+  </div>
+
+  <div class="agent-selector">
+    <div class="agent-btn active" onclick="selectAgent('nutrition',this)">
+      <div class="agent-btn-icon">🔬</div>
+      <div class="agent-btn-name">Nutrition Knowledge</div>
+      <div class="agent-btn-desc">Fetches nutritional data via RAG</div>
+    </div>
+    <div class="agent-btn" onclick="selectAgent('diet',this)">
+      <div class="agent-btn-icon">🥗</div>
+      <div class="agent-btn-name">Diet Recommendation</div>
+      <div class="agent-btn-desc">Personalized meal plans</div>
+    </div>
+    <div class="agent-btn" onclick="selectAgent('health',this)">
+      <div class="agent-btn-icon">❤️</div>
+      <div class="agent-btn-name">Health Advisory</div>
+      <div class="agent-btn-desc">Preventive health guidance</div>
+    </div>
+    <div class="agent-btn" onclick="selectAgent('log',this)">
+      <div class="agent-btn-icon">📋</div>
+      <div class="agent-btn-name">Food Log & Feedback</div>
+      <div class="agent-btn-desc">Meal tracking + analysis</div>
+    </div>
+  </div>
+
+  <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap">
+    <span>Active tools:</span>
+    <span class="badge b-green">fetch_nutrition_data</span>
+    <span class="badge b-blue">rag_food_lookup</span>
+    <span class="badge b-teal">generate_meal_plan</span>
+    <span class="badge b-orange">analyze_food_log</span>
+    <span class="badge b-purple">health_risk_check</span>
+    <span class="badge b-yellow">get_user_profile</span>
+  </div>
+
+  <div class="chat-wrap">
+    <div class="chat-msgs" id="agent-messages">
+      <div class="msg">
+        <div class="msg-av nutrition">🔬</div>
+        <div>
+          <div class="msg-name">Nutrition Knowledge Agent · IBM Orchestrate</div>
+          <div class="msg-bubble">
+            👋 Hello Sarah! I'm your <strong>Nutrition Knowledge Agent</strong>, powered by <strong>IBM Granite 3.3</strong> via watsonx.ai with RAG-backed food databases.<br><br>
+            Our multi-agent system includes:
+            <ul style="margin-top:8px;padding-left:18px;line-height:2">
+              <li>🔬 <strong>Me</strong> — fetch macros, vitamins, minerals from USDA &amp; WHO databases</li>
+              <li>🥗 <strong>Diet Agent</strong> — generate personalized meal plans</li>
+              <li>❤️ <strong>Health Agent</strong> — chronic disease dietary guidance</li>
+              <li>📋 <strong>Log Agent</strong> — analyze your food diary</li>
+            </ul><br>
+            What would you like to know today?
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-inp-area">
+      <div class="chat-inp-row">
+        <textarea class="chat-ta" id="agent-input" placeholder="Ask anything — 'How much protein is in quinoa?' or 'Create a diabetes-friendly dinner plan'" rows="1" onkeydown="handleAgentKey(event)"></textarea>
+        <button class="chat-send" onclick="sendAgentMsg()">➤</button>
+      </div>
+      <div class="chips">
+        <span class="chip" onclick="injectAgent('What are the nutritional values of quinoa per 100g?')">🌾 Quinoa nutrition</span>
+        <span class="chip" onclick="injectAgent('Create a 3-day diabetic-friendly meal plan for me')">🩺 Diabetic meal plan</span>
+        <span class="chip" onclick="injectAgent('Analyze my food log for today and give feedback')">📋 Analyze today\'s log</span>
+        <span class="chip" onclick="injectAgent('What foods should I avoid with Type 2 Diabetes?')">⚠️ Foods to avoid</span>
+        <span class="chip" onclick="injectAgent('I am feeling tired — what nutrition deficiency could this be?')">😴 Fatigue & nutrition</span>
+        <span class="chip" onclick="injectAgent('Generate a heart-healthy weekly meal plan')">❤️ Heart-healthy plan</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: HEALTH PLANS
+══════════════════════════════════════ -->
+<div class="page" id="page-health">
+  <div class="ph">
+    <div class="ph-title">❤️ Preventive Health Plans</div>
+    <div class="ph-sub">Chronic disease dietary management · IBM Granite Health Advisory Agent</div>
+  </div>
+
+  <!-- Diabetes -->
+  <div class="health-card">
+    <div class="hc-top">
+      <div class="hc-icon" style="background:var(--orange-dim);border:1px solid var(--orange)">🩺</div>
+      <div>
+        <div class="hc-title">Type 2 Diabetes Management</div>
+        <div class="hc-sub">Low glycemic index · Carb-controlled · Blood sugar stabilizing</div>
+      </div>
+      <span class="badge b-orange" style="margin-left:auto">Your Active Plan</span>
+    </div>
+    <div class="hc-foods">
+      <div class="food-pill"><span class="food-pill-icon">🥦</span>Broccoli (GI: 15)</div>
+      <div class="food-pill"><span class="food-pill-icon">🫘</span>Lentils (GI: 29)</div>
+      <div class="food-pill"><span class="food-pill-icon">🫐</span>Blueberries (GI: 25)</div>
+      <div class="food-pill"><span class="food-pill-icon">🥑</span>Avocado (GI: 15)</div>
+      <div class="food-pill"><span class="food-pill-icon">🌾</span>Quinoa (GI: 53)</div>
+      <div class="food-pill"><span class="food-pill-icon">🐟</span>Salmon (GI: 0)</div>
+      <div class="food-pill"><span class="food-pill-icon">🥚</span>Eggs (GI: 0)</div>
+      <div class="food-pill"><span class="food-pill-icon">🧀</span>Paneer (GI: 27)</div>
+    </div>
+    <div class="warning-box">
+      <div class="warning-title">⚠️ Avoid — High Glycemic Foods</div>
+      White rice, white bread, sugary drinks, processed snacks, fruit juices, potatoes (without skin). Keep net carbs under 130g/day.
+    </div>
+    <div class="hc-tip" style="margin-top:10px">
+      <div style="font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">💡 IBM Granite Health Advisory</div>
+      Eating fiber-rich foods before carbs (the "food order" method) reduces post-meal glucose spikes by up to 73%. Prioritize greens and proteins first at each meal. Monitor blood sugar 2 hours post-meal.
+    </div>
+  </div>
+
+  <!-- Heart Health -->
+  <div class="health-card">
+    <div class="hc-top">
+      <div class="hc-icon" style="background:var(--red-dim);border:1px solid var(--red)">❤️</div>
+      <div>
+        <div class="hc-title">Heart-Healthy Diet (Mediterranean)</div>
+        <div class="hc-sub">Low saturated fat · Omega-3 rich · Blood pressure management</div>
+      </div>
+      <button class="btn btn-sm btn-teal" onclick="activateHealthPlan('heart')">Activate Plan</button>
+    </div>
+    <div class="hc-foods">
+      <div class="food-pill"><span class="food-pill-icon">🫒</span>Olive Oil</div>
+      <div class="food-pill"><span class="food-pill-icon">🐟</span>Fatty Fish</div>
+      <div class="food-pill"><span class="food-pill-icon">🥜</span>Walnuts</div>
+      <div class="food-pill"><span class="food-pill-icon">🍅</span>Tomatoes</div>
+      <div class="food-pill"><span class="food-pill-icon">🫘</span>Legumes</div>
+      <div class="food-pill"><span class="food-pill-icon">🫐</span>Berries</div>
+      <div class="food-pill"><span class="food-pill-icon">🌿</span>Leafy Greens</div>
+    </div>
+    <div class="hc-tip">
+      <div style="font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">💡 IBM Granite Health Advisory</div>
+      Limit sodium to &lt;2,300mg/day. Replace saturated fats with unsaturated (olive oil, nuts). Aim for 2 servings fatty fish/week for EPA &amp; DHA. The DASH diet combined with Mediterranean patterns reduces LDL by up to 20%.
+    </div>
+  </div>
+
+  <!-- Gut Health -->
+  <div class="health-card">
+    <div class="hc-top">
+      <div class="hc-icon" style="background:var(--green-dim);border:1px solid var(--green)">🦠</div>
+      <div>
+        <div class="hc-title">Gut Microbiome Health</div>
+        <div class="hc-sub">Probiotic & prebiotic rich · Anti-inflammatory · Digestive wellness</div>
+      </div>
+      <button class="btn btn-sm btn-teal" onclick="activateHealthPlan('gut')">Activate Plan</button>
+    </div>
+    <div class="hc-foods">
+      <div class="food-pill"><span class="food-pill-icon">🥛</span>Yogurt (probiotic)</div>
+      <div class="food-pill"><span class="food-pill-icon">🥬</span>Kimchi / Fermented</div>
+      <div class="food-pill"><span class="food-pill-icon">🧅</span>Garlic & Onion</div>
+      <div class="food-pill"><span class="food-pill-icon">🍌</span>Bananas (prebiotic)</div>
+      <div class="food-pill"><span class="food-pill-icon">🫚</span>Flaxseeds</div>
+      <div class="food-pill"><span class="food-pill-icon">🌾</span>Whole Oats</div>
+    </div>
+    <div class="hc-tip">
+      <div style="font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">💡 IBM Granite Health Advisory</div>
+      Aim for 30+ different plant foods per week to maximize microbiome diversity. Include fermented foods daily. Avoid ultra-processed foods and artificial sweeteners that disrupt gut flora.
+    </div>
+  </div>
+
+  <!-- Bone Health -->
+  <div class="health-card">
+    <div class="hc-top">
+      <div class="hc-icon" style="background:var(--blue-dim);border:1px solid var(--blue)">🦴</div>
+      <div>
+        <div class="hc-title">Bone Health & Osteoporosis Prevention</div>
+        <div class="hc-sub">Calcium & Vitamin D rich · Anti-inflammatory</div>
+      </div>
+      <button class="btn btn-sm btn-teal" onclick="activateHealthPlan('bone')">Activate Plan</button>
+    </div>
+    <div class="hc-foods">
+      <div class="food-pill"><span class="food-pill-icon">🥛</span>Dairy / Fortified Milk</div>
+      <div class="food-pill"><span class="food-pill-icon">🐟</span>Sardines (with bones)</div>
+      <div class="food-pill"><span class="food-pill-icon">🥬</span>Kale & Bok Choy</div>
+      <div class="food-pill"><span class="food-pill-icon">🌰</span>Almonds</div>
+      <div class="food-pill"><span class="food-pill-icon">🫘</span>Tofu (calcium-set)</div>
+    </div>
+    <div class="hc-tip">
+      <div style="font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">💡 IBM Granite Health Advisory</div>
+      Target 1000–1200mg calcium/day. Vitamin D (600–800 IU) is essential for calcium absorption — sun exposure or supplementation recommended for Sarah's profile. Avoid excess salt and caffeine which leach calcium.
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: PROFILE
+══════════════════════════════════════ -->
+<div class="page" id="page-profile">
+  <div class="ph">
+    <div class="ph-title">👤 My Health Profile</div>
+    <div class="ph-sub">Personalize your nutrition experience — stored in IBM Cloudant · used by all agents</div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">Personal Details</div>
+      <div class="profile-grid">
+        <div class="form-group"><label class="form-label">Name</label><input class="inp" value="Sarah Johnson" id="p-name"/></div>
+        <div class="form-group"><label class="form-label">Age</label><input class="inp" type="number" value="28" id="p-age"/></div>
+        <div class="form-group"><label class="form-label">Weight (kg)</label><input class="inp" type="number" value="62" id="p-weight"/></div>
+        <div class="form-group"><label class="form-label">Height (cm)</label><input class="inp" type="number" value="165" id="p-height"/></div>
+        <div class="form-group"><label class="form-label">Gender</label>
+          <select class="inp"><option>Female</option><option>Male</option><option>Non-binary</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Activity Level</label>
+          <select class="inp"><option>Sedentary</option><option selected>Lightly Active</option><option>Moderately Active</option><option>Very Active</option></select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">Health Goals</div>
+      <div class="form-group" style="margin-bottom:12px"><label class="form-label">Primary Goal</label>
+        <select class="inp">
+          <option selected>Weight Management</option>
+          <option>Muscle Gain</option>
+          <option>Improve Energy</option>
+          <option>Disease Management</option>
+          <option>Athletic Performance</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px"><label class="form-label">Daily Calorie Target</label>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" min="1200" max="3000" value="1800" style="flex:1" id="calorie-slider" oninput="document.getElementById('calorie-val').textContent=this.value+' kcal'"/>
+          <span id="calorie-val" style="font-size:13px;font-weight:700;color:var(--green);min-width:70px">1800 kcal</span>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Cultural / Diet Preference</label>
+        <div class="toggle-group">
+          <div class="toggle-item on" onclick="this.classList.toggle('on')">🌿 Vegetarian</div>
+          <div class="toggle-item" onclick="this.classList.toggle('on')">🥩 Non-Veg</div>
+          <div class="toggle-item" onclick="this.classList.toggle('on')">🌱 Vegan</div>
+          <div class="toggle-item on" onclick="this.classList.toggle('on')">🌾 Gluten-Free</div>
+          <div class="toggle-item" onclick="this.classList.toggle('on')">🕌 Halal</div>
+          <div class="toggle-item" onclick="this.classList.toggle('on')">✡️ Kosher</div>
+          <div class="toggle-item" onclick="this.classList.toggle('on')">🇮🇳 Indian</div>
+          <div class="toggle-item" onclick="this.classList.toggle('on')">🌍 Mediterranean</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:16px">
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px">⚠️ Allergies & Intolerances</div>
+      <div class="toggle-group">
+        <div class="toggle-item allergy on" onclick="this.classList.toggle('on')">🥜 Peanuts</div>
+        <div class="toggle-item allergy" onclick="this.classList.toggle('on')">🌰 Tree Nuts</div>
+        <div class="toggle-item allergy on" onclick="this.classList.toggle('on')">🥛 Lactose</div>
+        <div class="toggle-item allergy" onclick="this.classList.toggle('on')">🌾 Gluten / Wheat</div>
+        <div class="toggle-item allergy" onclick="this.classList.toggle('on')">🥚 Eggs</div>
+        <div class="toggle-item allergy" onclick="this.classList.toggle('on')">🐟 Fish</div>
+        <div class="toggle-item allergy" onclick="this.classList.toggle('on')">🦐 Shellfish</div>
+        <div class="toggle-item allergy" onclick="this.classList.toggle('on')">🫘 Soy</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:14px">🏥 Health Conditions</div>
+      <div class="toggle-group">
+        <div class="toggle-item disease on" onclick="this.classList.toggle('on')">🩺 Type 2 Diabetes</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">❤️ Heart Disease</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">🩸 Hypertension</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">🦴 Osteoporosis</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">🫁 IBS / Gut Issues</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">🧠 PCOS</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">🦋 Thyroid</div>
+        <div class="toggle-item disease" onclick="this.classList.toggle('on')">🩻 Anemia</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:18px;display:flex;gap:12px">
+    <button class="btn btn-primary" onclick="saveProfile()">💾 Save Profile</button>
+    <button class="btn btn-teal" onclick="showPage('diet');document.querySelectorAll('.nav-item')[1].classList.add('active')">🧠 Generate My Plan →</button>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- MODAL: Health Plan Activated -->
+<div class="overlay" id="plan-modal">
+  <div class="modal">
+    <button class="modal-x" onclick="closeModal('plan-modal')">×</button>
+    <div class="modal-title">✅ Health Plan Activated</div>
+    <div id="plan-modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(event && event.currentTarget) event.currentTarget.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD INIT
+// ══════════════════════════════════════════════
+const weekData = [
+  {day:'Mon',kcal:1720,goal:1800,color:'var(--green)'},
+  {day:'Tue',kcal:1950,goal:1800,color:'var(--yellow)'},
+  {day:'Wed',kcal:1620,goal:1800,color:'var(--blue)'},
+  {day:'Thu',kcal:2100,goal:1800,color:'var(--red)'},
+  {day:'Fri',kcal:1800,goal:1800,color:'var(--green)'},
+  {day:'Sat',kcal:1680,goal:1800,color:'var(--green)'},
+  {day:'Sun',kcal:1420,goal:1800,color:'var(--blue)'},
+];
+
+function initWeeklyBars() {
+  const max = 2300;
+  const bars = document.getElementById('weekly-bars');
+  const days = document.getElementById('weekly-days');
+  if(!bars) return;
+  bars.innerHTML = weekData.map(d=>{
+    const h = Math.round((d.kcal/max)*110);
+    return `<div class="wc-bar-wrap">
+      <div class="wc-bar" style="height:${h}px;background:${d.color};opacity:.85" data-tip="${d.day}: ${d.kcal} kcal"></div>
+    </div>`;
+  }).join('');
+  days.innerHTML = weekData.map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:var(--muted);font-weight:600">${d.day}</div>`).join('');
+}
+
+function initMacroRings() {
+  const rings = document.getElementById('macro-rings');
+  if(!rings) return;
+  const data = [
+    {label:'Protein',val:72,max:100,color:'var(--blue)',unit:'g'},
+    {label:'Carbs',val:148,max:180,color:'var(--yellow)',unit:'g'},
+    {label:'Fats',val:44,max:60,color:'var(--orange)',unit:'g'},
+  ];
+  rings.innerHTML = data.map(r => {
+    const pct = Math.min(r.val/r.max, 1);
+    const c = 2*Math.PI*28;
+    const offset = c - pct*c;
+    return `<div class="ring-wrap">
+      <svg width="70" height="70" viewBox="0 0 70 70">
+        <circle cx="35" cy="35" r="28" fill="none" stroke="var(--surface2)" stroke-width="8"/>
+        <circle cx="35" cy="35" r="28" fill="none" stroke="${r.color}" stroke-width="8"
+          stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"
+          transform="rotate(-90 35 35)" style="transition:stroke-dashoffset 1.2s ease"/>
+        <text x="35" y="38" text-anchor="middle" font-size="13" font-weight="800" fill="${r.color}">${r.val}${r.unit}</text>
+      </svg>
+      <div class="ring-label">${r.label}</div>
+      <div class="ring-val" style="color:var(--muted)">${Math.round(pct*100)}%</div>
+    </div>`;
+  }).join('');
+}
+
+function initNutrientBars() {
+  const container = document.getElementById('nutrient-bars');
+  if(!container) return;
+  const nutrients = [
+    {name:'Vitamin D',val:280,goal:600,unit:'IU',color:'var(--yellow)',warn:true},
+    {name:'Calcium',val:720,goal:1000,unit:'mg',color:'var(--blue)'},
+    {name:'Iron',val:12,goal:18,unit:'mg',color:'var(--orange)',warn:true},
+    {name:'Vitamin B12',val:2.1,goal:2.4,unit:'µg',color:'var(--green)'},
+    {name:'Magnesium',val:280,goal:320,unit:'mg',color:'var(--teal)'},
+    {name:'Zinc',val:7,goal:8,unit:'mg',color:'var(--purple)'},
+  ];
+  container.innerHTML = nutrients.map(n => {
+    const pct = Math.min(n.val/n.goal*100, 100);
+    const col = n.warn ? 'var(--orange)' : n.color;
+    const status = pct < 60 ? `<span style="color:var(--red)">⚠️ Deficient</span>` : pct < 80 ? `<span style="color:var(--yellow)">📉 Low</span>` : `<span style="color:var(--green)">✅ Good</span>`;
+    return `<div class="nutrient-bar">
+      <div class="nb-head">
+        <span class="nb-name">${n.name}</span>
+        <span class="nb-vals">${n.val}${n.unit} / ${n.goal}${n.unit}</span>
+      </div>
+      <div class="nb-track">
+        <div class="nb-fill" style="width:${pct}%;background:${col}"></div>
+      </div>
+      <div class="nb-status">${status} · ${Math.round(pct)}%</div>
+    </div>`;
+  }).join('');
+}
+
+function initGoals() {
+  const container = document.getElementById('goal-items');
+  if(!container) return;
+  const goals = [
+    {name:'Blood Sugar Control',pct:76,color:'var(--orange)'},
+    {name:'Weight Loss (0.5kg)',pct:62,color:'var(--green)'},
+    {name:'Daily Steps 8,000',pct:88,color:'var(--blue)'},
+    {name:'Sleep Quality',pct:70,color:'var(--purple)'},
+    {name:'Hydration Goal',pct:72,color:'var(--teal)'},
+  ];
+  container.innerHTML = goals.map(g=>`
+    <div class="goal-item">
+      <div class="gi-top"><span class="gi-name">${g.name}</span><span class="gi-pct" style="color:${g.color}">${g.pct}%</span></div>
+      <div class="gi-track"><div class="gi-fill" style="width:${g.pct}%;background:${g.color}"></div></div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// DIET PLAN GENERATOR
+// ══════════════════════════════════════════════
+const mealPlanData = [
+  {day:'Monday',kcal:1,breakfast:{name:'Overnight Oats with Chia Seeds',cal:310,tags:['Low GI','High Fiber']},lunch:{name:'Quinoa Buddha Bowl with Roasted Veggies',cal:420,tags:['Protein Rich','Diabetic-OK']},snack:{name:'Apple with Almond Butter',cal:180,tags:['Low GI']},dinner:{name:'Grilled Paneer with Sautéed Spinach & Brown Rice',cal:490,tags:['Vegetarian','High Protein']},protein:88,carbs:170,fat:52},
+  {day:'Tuesday',kcal:1,breakfast:{name:'Vegetable Upma with Coconut Chutney',cal:290,tags:['Gluten-Free','Filling']},lunch:{name:'Dal Soup with Millet Roti & Salad',cal:410,tags:['High Protein','Low GI']},snack:{name:'Roasted Makhana (Fox Nuts)',cal:150,tags:['Low Calorie']},dinner:{name:'Stir-Fried Tofu with Broccoli & Cauliflower Rice',cal:430,tags:['Low Carb','Vegan']},protein:82,carbs:155,fat:48},
+  {day:'Wednesday',kcal:1,breakfast:{name:'Moong Dal Chilla with Mint Chutney',cal:280,tags:['High Protein','Low GI']},lunch:{name:'Chickpea Salad Bowl with Tahini Dressing',cal:430,tags:['Vegan','Filling']},snack:{name:'Handful of Walnuts & Flaxseeds',cal:170,tags:['Omega-3','Heart-OK']},dinner:{name:'Vegetable Khichdi (Mung Bean & Rice)',cal:400,tags:['Comfort Food','Balanced']},protein:78,carbs:162,fat:50},
+];
+
+function generatePlan() {
+  const area = document.getElementById('meal-plan-area');
+  area.innerHTML = `<div style="text-align:center;padding:32px;color:var(--muted)"><div class="spinner"></div><div style="margin-top:12px;font-size:13px">IBM Granite 3.3 generating your personalized 7-day plan...</div></div>`;
+  setTimeout(()=> renderMealPlan(), 1600);
+}
+
+function renderMealPlan() {
+  const area = document.getElementById('meal-plan-area');
+  area.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:700">7-Day Diabetic-Friendly Plan · 1800 kcal/day</div>
+      <div style="display:flex;gap:8px"><span class="badge b-green">Granite 3.3 Generated</span><span class="badge b-orange">Diabetic-Friendly</span></div>
+    </div>
+    ${mealPlanData.map(day=>`
+    <div class="meal-day">
+      <div class="meal-day-header">
+        <span class="meal-day-title">📅 ${day.day}</span>
+        <span class="meal-day-kcal">~${day.breakfast.cal+day.lunch.cal+day.snack.cal+day.dinner.cal} kcal</span>
+      </div>
+      <div class="meal-slots">
+        ${renderSlot('🌅 Breakfast', day.breakfast)}
+        ${renderSlot('☀️ Lunch', day.lunch)}
+        ${renderSlot('🍎 Snack', day.snack)}
+        ${renderSlot('🌙 Dinner', day.dinner)}
+      </div>
+      <div class="macros-row">
+        <div class="macro-item"><div class="macro-dot" style="background:var(--blue)"></div><span class="macro-label">Protein</span><span class="macro-val" style="color:var(--blue)">${day.protein}g</span></div>
+        <div class="macro-item"><div class="macro-dot" style="background:var(--yellow)"></div><span class="macro-label">Carbs</span><span class="macro-val" style="color:var(--yellow)">${day.carbs}g</span></div>
+        <div class="macro-item"><div class="macro-dot" style="background:var(--orange)"></div><span class="macro-label">Fat</span><span class="macro-val" style="color:var(--orange)">${day.fat}g</span></div>
+        <div class="macro-item" style="margin-left:auto"><span class="badge b-green">✅ Diabetic-Safe</span></div>
+      </div>
+    </div>`).join('')}
+    <div class="tip-box">
+      <div class="tip-title">🧠 IBM Granite Nutritional Verification</div>
+      This plan maintains average GI below 55, provides 25–30g fiber daily, keeps net carbs at 150–170g/day, and meets WHO guidelines for Type 2 Diabetes management. All meals are gluten-free and peanut-free per your allergy profile.
+    </div>`;
+}
+
+function renderSlot(label, meal) {
+  return `<div class="meal-slot">
+    <div class="meal-slot-label">${label}</div>
+    <div class="meal-slot-name">${meal.name}</div>
+    <div class="meal-slot-cal">${meal.cal} kcal</div>
+    <div class="meal-slot-tags">${meal.tags.map(t=>`<span class="meal-tag">${t}</span>`).join('')}</div>
+  </div>`;
+}
+
+// Auto-render plan on load
+setTimeout(renderMealPlan, 500);
+
+// ══════════════════════════════════════════════
+// FOOD LOG
+// ══════════════════════════════════════════════
+const initialLog = [
+  {icon:'🥣',name:'Overnight Oats with Chia Seeds',time:'8:12 AM',cal:310,protein:12,carbs:52,fat:8},
+  {icon:'🥗',name:'Quinoa Buddha Bowl with Roasted Veggies',time:'1:04 PM',cal:420,protein:18,carbs:68,fat:14},
+  {icon:'🍎',name:'Apple and Almonds',time:'4:30 PM',cal:180,protein:5,carbs:28,fat:9},
+];
+
+let logEntries = [...initialLog];
+
+function renderLog() {
+  const container = document.getElementById('log-entries');
+  if(!container) return;
+  container.innerHTML = logEntries.map((e,i)=>`
+    <div class="log-entry">
+      <div class="log-entry-icon">${e.icon}</div>
+      <div>
+        <div class="log-entry-name">${e.name}</div>
+        <div class="log-entry-time">🕐 ${e.time}</div>
+        <div class="log-entry-macros">
+          <span class="lmac">P: <span>${e.protein}g</span></span>
+          <span class="lmac">C: <span>${e.carbs}g</span></span>
+          <span class="lmac">F: <span>${e.fat}g</span></span>
+        </div>
+      </div>
+      <div>
+        <div class="log-entry-cal">${e.cal}<small>kcal</small></div>
+        <button class="btn btn-xs btn-outline" style="margin-top:8px" onclick="removeLogEntry(${i})">✕</button>
+      </div>
+    </div>`).join('');
+  updateLogTotal();
+}
+
+function updateLogTotal() {
+  const total = logEntries.reduce((s,e)=>s+e.cal, 0);
+  const el = document.getElementById('log-total-cal');
+  if(el) el.textContent = `Total: ${total.toLocaleString()} kcal`;
+  const countEl = document.getElementById('log-count');
+  if(countEl) countEl.textContent = logEntries.length;
+}
+
+function removeLogEntry(i) {
+  logEntries.splice(i,1);
+  renderLog();
+}
+
+function quickLog(text) {
+  document.getElementById('log-input').value = text;
+  logMeal();
+}
+
+function logMeal() {
+  const inp = document.getElementById('log-input');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+
+  // Show analysis loading
+  const analysisEl = document.getElementById('log-ai-analysis');
+  const aiText = document.getElementById('log-ai-text');
+  analysisEl.style.display = 'block';
+  aiText.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><div class="spinner"></div> IBM Granite analyzing nutritional content...</div>';
+
+  setTimeout(()=>{
+    // Parse a fake entry
+    const entry = parseLogEntry(text);
+    logEntries.push(entry);
+    renderLog();
+
+    aiText.innerHTML = `
+      <strong>${entry.name}</strong> — analyzed by IBM Granite 3.3 via USDA food database RAG:<br><br>
+      🔥 <strong>${entry.cal} kcal</strong> · 💪 <strong>${entry.protein}g protein</strong> · 🌾 <strong>${entry.carbs}g carbs</strong> · 🥑 <strong>${entry.fat}g fat</strong><br><br>
+      ${entry.cal > 400 ? '⚠️ <strong style="color:var(--orange)">Moderate calorie density</strong> — consider reducing portion next time.<br>' : '✅ <strong style="color:var(--green)">Good portion size</strong> for your goals.<br>'}
+      ${entry.carbs > 60 ? '🩺 <strong style="color:var(--orange)">Carbs slightly high</strong> for diabetes management — pair with fiber or protein to reduce glucose spike.<br>' : '✅ Carbs within diabetic-safe range.<br>'}
+      Remaining today: <strong style="color:var(--blue)">${1800 - logEntries.reduce((s,e)=>s+e.cal,0)} kcal</strong>`;
+  }, 1200);
+}
+
+function parseLogEntry(text) {
+  const t = text.toLowerCase();
+  const hour = new Date().getHours();
+  const time = hour < 10 ? `${hour}:${String(new Date().getMinutes()).padStart(2,'0')} AM` : `${hour > 12 ? hour-12 : hour}:${String(new Date().getMinutes()).padStart(2,'0')} ${hour>=12?'PM':'AM'}`;
+  if(t.includes('oat')) return {icon:'🥣',name:'Oatmeal (as described)',time,cal:280,protein:9,carbs:48,fat:6};
+  if(t.includes('chicken')) return {icon:'🍗',name:'Grilled Chicken Breast',time,cal:250,protein:46,carbs:0,fat:5};
+  if(t.includes('salad')) return {icon:'🥗',name:'Mixed Salad',time,cal:180,protein:4,carbs:18,fat:10};
+  if(t.includes('rice') || t.includes('dal')) return {icon:'🍚',name:'Brown Rice & Dal',time,cal:380,protein:14,carbs:72,fat:4};
+  if(t.includes('apple')) return {icon:'🍎',name:'Apple & Almonds',time,cal:175,protein:4,carbs:28,fat:8};
+  if(t.includes('paneer')) return {icon:'🧀',name:'Paneer Dish',time,cal:320,protein:22,carbs:8,fat:24};
+  if(t.includes('banana')) return {icon:'🍌',name:'Banana',time,cal:105,protein:1,carbs:27,fat:0};
+  // Generic
+  const cal = 150 + Math.floor(Math.random()*250);
+  return {icon:'🍽',name:text.length > 40 ? text.slice(0,40)+'…' : text,time,cal,protein:Math.floor(cal*0.1),carbs:Math.floor(cal*0.5/4),fat:Math.floor(cal*0.3/9)};
+}
+
+function setLogMode(mode, el) {
+  document.querySelectorAll('.log-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('log-text-mode').style.display = mode==='text'?'block':'none';
+  document.getElementById('log-voice-mode').style.display = mode==='voice'?'block':'none';
+  document.getElementById('log-photo-mode').style.display = mode==='photo'?'block':'none';
+}
+
+const voiceFoods = ['Oatmeal with banana and almond milk for breakfast','Grilled chicken breast with roasted vegetables, medium portion','Dal and brown rice, one bowl each','Greek yogurt with berries, 200 grams'];
+function startLogVoice() {
+  const btn = document.getElementById('log-voice-btn');
+  const status = document.getElementById('log-voice-status');
+  const result = document.getElementById('log-voice-result');
+  btn.style.background = 'var(--purple)';
+  let i = 0;
+  const timer = setInterval(()=>{if(status)status.textContent='🔴 Recording'+'.'.repeat(++i%4);},400);
+  setTimeout(()=>{
+    clearInterval(timer);
+    const q = voiceFoods[Math.floor(Math.random()*voiceFoods.length)];
+    if(result) result.textContent = '"'+q+'"';
+    if(status) status.textContent = '✅ Transcribed by IBM Granite Speech 3.3';
+    btn.style.background = 'var(--purple-dim)';
+    document.getElementById('log-input').value = q;
+    setLogMode('text', document.querySelectorAll('.log-tab')[0]);
+    setTimeout(()=>logMeal(), 500);
+  }, 2200);
+}
+
+function triggerFoodPhoto(){document.getElementById('food-photo-input').click()}
+function handleFoodPhoto(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const r = document.getElementById('food-photo-result');
+    r.style.display='block';
+    r.innerHTML = `<div style="display:flex;gap:12px;align-items:center;background:var(--surface2);border-radius:8px;padding:12px">
+      <img src="${ev.target.result}" style="width:80px;height:80px;object-fit:cover;border-radius:8px"/>
+      <div><div style="font-size:13px;font-weight:600;margin-bottom:4px">Analyzing with IBM Granite Vision 3.2...</div><div class="spinner"></div></div></div>`;
+    setTimeout(()=>{
+      r.innerHTML += `<div class="ai-analysis" style="margin-top:10px"><div class="ai-analysis-title">🧠 Vision Analysis</div>Detected: <strong>Mixed vegetable meal</strong> with rice and curry. Estimated ~380 kcal · 12g protein · 65g carbs · 8g fat. <button class="btn btn-sm btn-primary" style="margin-top:8px" onclick="quickLog('Mixed vegetable meal with rice and curry')">➕ Add to Log</button></div>`;
+    }, 2200);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════════════════════
+// MULTI-AGENT CHAT
+// ══════════════════════════════════════════════
+let currentAgent = 'nutrition';
+
+function selectAgent(id, el) {
+  currentAgent = id;
+  document.querySelectorAll('.agent-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+const agentConfig = {
+  nutrition:{name:'Nutrition Knowledge Agent',av:'nutrition',icon:'🔬'},
+  diet:{name:'Diet Recommendation Agent',av:'diet',icon:'🥗'},
+  health:{name:'Health Advisory Agent',av:'health',icon:'❤️'},
+  log:{name:'Food Log & Feedback Agent',av:'log',icon:'📋'},
+};
+
+const agentScenarios = {
+  quinoa:{
+    tools:[
+      {name:'rag_food_lookup',args:'{"food":"quinoa","db":"USDA_FoodData"}',result:'Quinoa 100g: 368 kcal, 14.1g protein, 64.2g carbs, 6.1g fat, 7g fiber'},
+      {name:'fetch_nutrition_data',args:'{"food":"quinoa","fields":["vitamins","minerals"]}',result:'Iron: 4.6mg, Magnesium: 197mg, Folate: 184µg, B-vitamins: complete profile'},
+    ],
+    response:`Here are the full nutritional values for <strong>Quinoa (per 100g dry weight)</strong>, fetched from USDA FoodData Central:<br><br>
+<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:5px 8px;color:var(--muted)">Nutrient</th><th style="padding:5px 8px;color:var(--muted)">Amount</th><th style="padding:5px 8px;color:var(--muted)">% Daily Value</th></tr>
+<tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px">🔥 Calories</td><td style="padding:5px 8px;font-weight:700">368 kcal</td><td style="padding:5px 8px;color:var(--muted)">18%</td></tr>
+<tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px">💪 Protein</td><td style="padding:5px 8px;font-weight:700;color:var(--blue)">14.1g</td><td style="padding:5px 8px;color:var(--muted)">28%</td></tr>
+<tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px">🌾 Carbs</td><td style="padding:5px 8px;font-weight:700;color:var(--yellow)">64.2g</td><td style="padding:5px 8px;color:var(--muted)">23%</td></tr>
+<tr style="border-bottom:1px solid var(--border)"><td style="padding:5px 8px">🌿 Fiber</td><td style="padding:5px 8px;font-weight:700;color:var(--green)">7g</td><td style="padding:5px 8px;color:var(--muted)">25%</td></tr>
+<tr><td style="padding:5px 8px">🥑 Fat</td><td style="padding:5px 8px;font-weight:700;color:var(--orange)">6.1g</td><td style="padding:5px 8px;color:var(--muted)">8%</td></tr></table><br>
+🌟 <strong>Quinoa is a complete protein</strong> — contains all 9 essential amino acids. With a GI of ~53, it's <span style="color:var(--green)">diabetic-friendly</span> for your plan. Rich in iron (4.6mg) and magnesium (197mg) which are both deficient in your profile.<br><br>
+Recommended: <strong>½ cup cooked quinoa (93g)</strong> as a base for lunch bowls.`
+  },
+  diabetic:{
+    tools:[
+      {name:'get_user_profile',args:'{"user_id":"sarah","fields":["conditions","allergies","preferences"]}',result:'Type2Diabetes, Vegetarian, GlutenFree, Peanut allergy, Lactose-intolerant'},
+      {name:'generate_meal_plan',args:'{"type":"diabetic","days":3,"kcal":1800,"exclude":["peanuts","gluten","lactose"]}',result:'3-day plan generated: avg GI 48, net carbs 155g/day'},
+      {name:'fetch_nutrition_data',args:'{"mode":"verify_diabetic_safety","plan_id":"temp_001"}',result:'All meals verified: GI<55, fiber>25g/day, no high-glycemic items'},
+    ],
+    response:`Here's your personalized <strong>3-day Diabetic-Friendly Meal Plan</strong> (Vegetarian · Gluten-Free · Peanut-Free):<br><br>
+<div style="background:var(--surface2);border-radius:8px;padding:12px;margin-bottom:10px"><strong>🌅 Day 1</strong><br>
+Breakfast: Moong Dal Chilla + mint chutney (280 kcal) <span class="badge b-green" style="font-size:9px">GI: 35</span><br>
+Lunch: Quinoa & Chickpea bowl with tahini (430 kcal) <span class="badge b-green" style="font-size:9px">GI: 42</span><br>
+Snack: Walnuts + flaxseeds (170 kcal) <span class="badge b-green" style="font-size:9px">GI: 15</span><br>
+Dinner: Palak Paneer with millet roti (480 kcal) <span class="badge b-green" style="font-size:9px">GI: 48</span>
+</div>
+<div style="background:var(--surface2);border-radius:8px;padding:12px;margin-bottom:10px"><strong>🌅 Day 2</strong><br>
+Breakfast: Overnight Oats with chia + berries (310 kcal) <span class="badge b-green" style="font-size:9px">GI: 40</span><br>
+Lunch: Lentil soup + sautéed veggies + brown rice (400 kcal) <span class="badge b-green" style="font-size:9px">GI: 45</span><br>
+Snack: Apple slices + almond butter (175 kcal) <span class="badge b-green" style="font-size:9px">GI: 36</span><br>
+Dinner: Tofu stir-fry + cauliflower rice (430 kcal) <span class="badge b-green" style="font-size:9px">GI: 30</span>
+</div>
+✅ Average daily GI: <strong style="color:var(--green)">48</strong> · Net carbs: <strong style="color:var(--blue)">155g/day</strong> · Fiber: <strong style="color:var(--green)">28g/day</strong>`
+  },
+  analyze:{
+    tools:[
+      {name:'analyze_food_log',args:'{"date":"today","user_id":"sarah"}',result:'Total: 1420kcal, Protein: 72g, Carbs: 148g, Fat: 44g, Fiber: 22g'},
+      {name:'health_risk_check',args:'{"glucose_load":true,"inflammation_score":true}',result:'Glucose load score: 42/100 (Good), Inflammation score: 28/100 (Low)'},
+    ],
+    response:`📋 <strong>Today's Food Log Analysis</strong> — analyzed by IBM Granite 3.3:<br><br>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+<div style="background:var(--surface2);border-radius:8px;padding:10px"><div style="font-size:11px;color:var(--muted)">CALORIES</div><div style="font-size:18px;font-weight:800;color:var(--green)">1,420</div><div style="font-size:11px;color:var(--muted)">/ 1,800 goal (79%)</div></div>
+<div style="background:var(--surface2);border-radius:8px;padding:10px"><div style="font-size:11px;color:var(--muted)">GLUCOSE LOAD</div><div style="font-size:18px;font-weight:800;color:var(--green)">42/100</div><div style="font-size:11px;color:var(--green)">✅ Diabetic-safe</div></div>
+</div>
+✅ <strong>Positives:</strong> Good fiber intake (22g), low glycemic load, no high-GI spikes.<br>
+⚠️ <strong>Gaps:</strong> Protein 28g below target — add Greek yogurt or eggs.<br>
+💧 <strong>Hydration:</strong> Drink 700ml more before bed.<br>
+🌞 <strong>Vitamin D:</strong> Still deficient — consider fortified plant milk with dinner.`
+  },
+  avoid:{
+    tools:[
+      {name:'health_risk_check',args:'{"condition":"type2_diabetes","mode":"food_restrictions"}',result:'High-risk foods identified: 23 items; moderate-risk: 41 items'},
+      {name:'rag_food_lookup',args:'{"query":"foods to avoid type 2 diabetes","source":"ADA_guidelines"}',result:'Retrieved ADA 2024 dietary guidelines for T2DM'},
+    ],
+    response:`⚠️ <strong>Foods to Avoid / Limit for Type 2 Diabetes</strong> — based on ADA 2024 guidelines:<br><br>
+<div style="background:var(--red-dim);border:1px solid var(--red);border-radius:8px;padding:12px;margin-bottom:10px">
+🚫 <strong style="color:var(--red)">AVOID (High GI / High Impact):</strong><br>
+White rice · White bread · Sugary sodas & fruit juices · Candy & sweets · Deep-fried foods · Instant noodles · Processed breakfast cereals · Flavored yogurt
+</div>
+<div style="background:var(--yellow-dim);border:1px solid var(--yellow);border-radius:8px;padding:12px;margin-bottom:10px">
+⚡ <strong style="color:var(--yellow)">LIMIT (Moderate GI):</strong><br>
+White potatoes · Corn · Ripe bananas · Watermelon · Full-fat dairy · Red meat · Alcohol
+</div>
+<div style="background:var(--green-dim);border:1px solid var(--green);border-radius:8px;padding:12px">
+✅ <strong style="color:var(--green)">PRIORITIZE (Low GI, Beneficial):</strong><br>
+Non-starchy vegetables · Legumes · Berries · Fatty fish · Nuts · Whole grains · Olive oil · Leafy greens
+</div>`
+  },
+  tired:{
+    tools:[
+      {name:'fetch_nutrition_data',args:'{"query":"fatigue_deficiencies","user_profile":"sarah"}',result:'Likely deficiencies: Iron (12mg vs 18mg needed), Vitamin D (280IU vs 600IU needed), B12 marginal'},
+      {name:'rag_food_lookup',args:'{"query":"foods for energy fatigue iron vitamin D","filter":"vegetarian"}',result:'Top energy-boosting foods for vegetarian profile retrieved'},
+    ],
+    response:`😴 <strong>Fatigue Analysis</strong> — based on your profile and today's log:<br><br>
+IBM Granite identified <strong>3 likely nutritional contributors to fatigue</strong>:<br><br>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="background:var(--surface2);border-radius:8px;padding:12px"><strong style="color:var(--orange)">1. Iron Deficiency (12mg / 18mg needed)</strong><br>Symptoms: Tiredness, brain fog, pale skin. Sources: Lentils, spinach, pumpkin seeds, fortified cereals. Take with Vitamin C for absorption.</div>
+<div style="background:var(--surface2);border-radius:8px;padding:12px"><strong style="color:var(--yellow)">2. Vitamin D Deficiency (280IU / 600IU needed)</strong><br>Symptoms: Fatigue, low mood, muscle weakness. Sources: 10–15 min sunlight daily, fortified plant milk, mushrooms exposed to UV.</div>
+<div style="background:var(--surface2);border-radius:8px;padding:12px"><strong style="color:var(--blue)">3. Low B12 (2.1µg / 2.4µg needed)</strong><br>Symptoms: Energy slumps, tingling. Sources: Fortified nutritional yeast, plant-based milk, B12 supplement (1000µg/week recommended for vegetarians).</div>
+</div>`
+  },
+  default:{
+    tools:[
+      {name:'get_user_profile',args:'{"user_id":"sarah"}',result:'Profile loaded: Sarah, 28F, T2DM, Vegetarian, GlutenFree'},
+      {name:'rag_food_lookup',args:'{"query":"{Q}","db":"WHO_USDA"}',result:'Relevant nutritional data retrieved'},
+    ],
+    response:`Based on your profile (Sarah · Type 2 Diabetes · Vegetarian · Gluten-Free) and my analysis of "<strong>{Q}</strong>", here's what IBM Granite recommends:<br><br>
+Maintaining your 1,800 kcal target with low GI foods will support blood sugar stability. Focus on protein balance throughout the day — your current log shows 72g protein (28g below target).<br><br>
+<strong>Key Recommendation:</strong> Include more legumes (lentils, chickpeas) and plant-based proteins at every meal. They are low-GI, high-fiber, and help control post-meal glucose spikes.<br><br>
+Would you like a specific meal suggestion for tonight? 🌙`
+  }
+};
+
+function handleAgentKey(e) {
+  if(e.key==='Enter' && !e.shiftKey){e.preventDefault();sendAgentMsg();}
+  const ta=document.getElementById('agent-input');
+  ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,100)+'px';
+}
+
+function injectAgent(msg) {
+  document.getElementById('agent-input').value = msg;
+  showPage('agent');
+  document.querySelectorAll('.nav-item')[3].classList.add('active');
+  setTimeout(()=>sendAgentMsg(), 100);
+}
+
+function sendAgentMsg() {
+  const ta = document.getElementById('agent-input');
+  const msg = ta.value.trim(); if(!msg) return;
+  ta.value=''; ta.style.height='auto';
+
+  appendAgentMsg('user','You','user',msg);
+  showAgentTyping();
+
+  const lower = msg.toLowerCase();
+  let key = 'default';
+  if(lower.includes('quinoa')) key='quinoa';
+  else if(lower.includes('diabetic') || lower.includes('diabetes')) key='diabetic';
+  else if(lower.includes('analyz') || lower.includes('log') || lower.includes('today')) key='analyze';
+  else if(lower.includes('avoid')) key='avoid';
+  else if(lower.includes('tired') || lower.includes('fatigue') || lower.includes('energy')) key='tired';
+
+  const scenario = agentScenarios[key];
+  const cfg = agentConfig[currentAgent];
+
+  setTimeout(()=>{
+    removeAgentTyping();
+    appendAgentToolCall(scenario.tools, msg, cfg, ()=>{
+      appendAgentMsg('agent', cfg.name, cfg.av, scenario.response.replace(/{Q}/g, msg));
+    });
+  }, 700);
+}
+
+function appendAgentMsg(role, name, avClass, html) {
+  const c = document.getElementById('agent-messages');
+  const d = document.createElement('div');
+  d.className='msg'+(role==='user'?' user':'');
+  d.innerHTML=`<div class="msg-av ${avClass}">${role==='user'?'👤':agentConfig[avClass]?.icon||'🤖'}</div>
+    <div><div class="msg-name">${name}</div><div class="msg-bubble ${role==='user'?'user':''}">${html}</div></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+
+function showAgentTyping() {
+  const c=document.getElementById('agent-messages');
+  const d=document.createElement('div'); d.className='msg'; d.id='agent-typing';
+  d.innerHTML=`<div class="msg-av ${agentConfig[currentAgent].av}">${agentConfig[currentAgent].icon}</div>
+    <div><div class="msg-name">${agentConfig[currentAgent].name} · Thinking</div>
+    <div class="typing-dots"><div class="td"></div><div class="td"></div><div class="td"></div></div></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+}
+
+function removeAgentTyping(){const e=document.getElementById('agent-typing');if(e)e.remove();}
+
+function appendAgentToolCall(tools, userMsg, cfg, cb) {
+  const c=document.getElementById('agent-messages');
+  const d=document.createElement('div'); d.className='msg';
+  const ts=Date.now();
+  d.innerHTML=`<div class="msg-av ${cfg.av}">${cfg.icon}</div>
+    <div style="flex:1"><div class="msg-name">${cfg.name} · IBM Orchestrate ReAct Loop</div>
+    <div class="msg-bubble">${tools.map((t,i)=>`
+      <div class="tool-call">
+        <div class="tc-head"><span style="color:var(--teal)">▶</span><span class="tc-name">${t.name}()</span>
+        <span class="badge b-yellow" id="ts-${ts}-${i}">running...</span></div>
+        <div class="tc-args">${t.args.replace('{Q}',userMsg)}</div>
+        <div class="tc-result" id="tr-${ts}-${i}" style="display:none">→ ${t.result}</div>
+      </div>`).join('')}</div></div>`;
+  c.appendChild(d); c.scrollTop=c.scrollHeight;
+
+  const statuses=d.querySelectorAll('[id^="ts-"]');
+  const results=d.querySelectorAll('[id^="tr-"]');
+  let i=0;
+  function next(){
+    if(i>=statuses.length){setTimeout(cb,350);return;}
+    statuses[i].textContent='✅ done'; statuses[i].className='badge b-green';
+    results[i].style.display='block'; c.scrollTop=c.scrollHeight;
+    i++; setTimeout(next, 550);
+  }
+  setTimeout(next,400);
+}
+
+// ══════════════════════════════════════════════
+// HEALTH PLAN MODAL
+// ══════════════════════════════════════════════
+function activateHealthPlan(type) {
+  const plans = {
+    heart:{title:'❤️ Heart-Healthy Mediterranean Plan',desc:'Your diet plan has been updated to prioritize Omega-3 rich foods, olive oil, and reduce saturated fats. Daily sodium limit set to 2,300mg. 2 servings of fatty fish/week scheduled.',badge:'b-red'},
+    gut:{title:'🦠 Gut Microbiome Health Plan',desc:'Adding daily fermented foods to your plan. Targeting 30+ plant food varieties per week. Probiotic-rich yogurt added to morning routine. Prebiotic fiber target: 15g/day.',badge:'b-green'},
+    bone:{title:'🦴 Bone Health Plan',desc:'Calcium target raised to 1,200mg/day. Vitamin D supplementation (800 IU) added. Fortified plant milk added to morning and evening routines. Sun exposure reminder set for 8–10 AM.',badge:'b-blue'},
+  };
+  const p=plans[type];
+  document.getElementById('plan-modal-body').innerHTML=`
+    <div class="tip-box" style="margin-bottom:16px"><div class="tip-title">Plan Activated</div>${p.desc}</div>
+    <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="closeModal('plan-modal');showPage('diet')">View Updated Meal Plan →</button><button class="btn btn-outline" onclick="closeModal('plan-modal')">Close</button></div>`;
+  document.getElementById('plan-modal').classList.add('open');
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ══════════════════════════════════════════════
+// PROFILE SAVE
+// ══════════════════════════════════════════════
+function saveProfile() {
+  const btn = event.currentTarget;
+  btn.textContent='✅ Saved!'; btn.style.background='var(--green2)';
+  setTimeout(()=>{btn.textContent='💾 Save Profile';},2000);
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD INSIGHT ROTATION
+// ══════════════════════════════════════════════
+const insights=[
+  'You\'re doing well! <strong style="color:var(--yellow)">Protein is 28g below target</strong> — add a protein-rich snack. Fiber on track. <strong style="color:var(--orange)">Vitamin D deficient</strong> — 10-min morning sunlight or fortified milk. Drink <strong style="color:var(--blue)">700ml more water</strong>.',
+  '<strong style="color:var(--green)">Blood sugar control excellent today</strong> — glucose load score 42/100. Your low-GI choices this week are showing results. <strong style="color:var(--teal)">Keep evening carbs under 40g</strong> for optimal overnight stability.',
+  '⚠️ <strong style="color:var(--orange)">Iron intake at 67% of goal</strong> — add spinach or lentils to dinner. <strong style="color:var(--blue)">B12 slightly low</strong> — consider nutritional yeast. This week\'s average: <strong style="color:var(--green)">1,748 kcal/day</strong> — excellent consistency!',
+  '🌿 <strong style="color:var(--green)">Plant diversity this week: 14 varieties</strong> — target is 30 for gut health. Try adding beetroot, purple cabbage, or fennel. <strong style="color:var(--yellow)">Magnesium at 88%</strong> — good. Calcium needs 280mg more today.',
+];
+let insightIdx=0;
+setInterval(()=>{
+  insightIdx=(insightIdx+1)%insights.length;
+  const el=document.getElementById('dash-insight');
+  if(el){el.style.opacity=0;setTimeout(()=>{el.innerHTML=insights[insightIdx];el.style.opacity=1;},300);}
+}, 7000);
+document.getElementById('dash-insight').style.transition='opacity .3s';
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  initWeeklyBars();
+  initMacroRings();
+  initNutrientBars();
+  initGoals();
+  renderLog();
+});
+</script>
+</body>
+</html>
